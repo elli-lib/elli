@@ -728,15 +728,23 @@ get_header(Key, Headers, Default) ->
 %%
 
 parse_path({abs_path, FullPath}) ->
-    URIMap = uri_string:parse(FullPath),
-    Host = maps:get(host, URIMap, undefined),
-    Scheme = maps:get(scheme, URIMap, undefined),
-    Path = maps:get(path, URIMap, <<>>),
-    Query = maps:get(query, URIMap, <<>>),
-    Port = maps:get(port, URIMap, case Scheme of http -> 80; https -> 443; _ -> undefined end),
-    {ok, {Scheme, Host, Port}, {Path, split_path(Path), uri_string:dissect_query(Query)}};
+    case uri_string:parse(FullPath) of
+        {error, _, _} ->
+            {error, invalid_uri};
+        URIMap ->
+            Host = maps:get(host, URIMap, undefined),
+            Scheme = maps:get(scheme, URIMap, undefined),
+            Path = maps:get(path, URIMap, <<>>),
+            Query = maps:get(query, URIMap, <<>>),
+            Port = maps:get(port, URIMap,
+                            case Scheme of http -> 80; https -> 443; _ -> undefined end),
+            {ok, {Scheme, Host, Port}, {Path, split_path(Path), uri_string:dissect_query(Query)}}
+    end;
 parse_path({'absoluteURI', Scheme, Host, Port, Path}) ->
-    setelement(2, parse_path({abs_path, Path}), {Scheme, Host, Port});
+    case parse_path({abs_path, Path}) of
+        {ok, _, Parsed} -> {ok, {Scheme, Host, Port}, Parsed};
+        Error -> Error
+    end;
 parse_path(_) ->
     {error, unsupported_uri}.
 

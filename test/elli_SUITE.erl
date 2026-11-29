@@ -280,6 +280,15 @@ bad_request_line(_Config) ->
                         "content-length: 11\r\n\r\nBad Request">>},
                  gen_tcp:recv(Socket, 0)).
 
+invalid_uri(_Config) ->
+    {ok, Socket} = gen_tcp:connect("127.0.0.1", 3001,
+                                   [{active, false}, binary]),
+
+    gen_tcp:send(Socket, <<"GET /{ HTTP/1.1\r\nHost: localhost\r\n\r\n">>),
+    ?assertMatch({ok, <<"HTTP/1.1 400 Bad Request\r\n"
+                        "content-length: 11\r\n\r\nBad Request">>},
+                 gen_tcp:recv(Socket, 0)).
+
 content_length(_Config) ->
     Response = hackney:get("http://localhost:3001/304"),
 
